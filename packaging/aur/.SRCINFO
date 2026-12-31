@@ -1,0 +1,24 @@
+pkgbase = lotoarch
+	pkgdesc = LOTO OSC482F USB oscilloscope: GUI, command line and MCP server
+	pkgver = 0.1.0
+	pkgrel = 1
+	url = https://github.com/SrMelancial/LotoArch
+	arch = x86_64
+	license = MIT
+	makedepends = cargo
+	depends = libgcc
+	depends = glibc
+	depends = libxkbcommon
+	depends = libxkbcommon-x11
+	depends = wayland
+	depends = libx11
+	depends = libxcursor
+	depends = libxi
+	depends = libglvnd
+	depends = vulkan-icd-loader
+	options = !lto
+	options = !debug
+	source = lotoarch-0.1.0.tar.gz::https://github.com/SrMelancial/LotoArch/archive/refs/tags/v0.1.0.tar.gz
+	sha256sums = 1ced5b7f66d0cc4476f3804048c510b08c514ca0bce29a78b9749b31c850b479
+
+pkgname = lotoarch

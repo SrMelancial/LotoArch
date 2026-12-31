@@ -10,7 +10,7 @@ depends=('libgcc' 'glibc' 'libxkbcommon' 'libxkbcommon-x11' 'wayland' 'libx11' '
 makedepends=('cargo')
 options=('!lto' '!debug')
 source=("$pkgname-$pkgver.tar.gz::$url/archive/refs/tags/v$pkgver.tar.gz")
-sha256sums=('SKIP')
+sha256sums=('1ced5b7f66d0cc4476f3804048c510b08c514ca0bce29a78b9749b31c850b479')
 
 prepare() {
   cd "LotoArch-$pkgver"
