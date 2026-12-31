@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=LotoArch
+Comment=LOTO OSC482F oscilloscope
+Comment[pt]=Osciloscópio LOTO OSC482F
+Exec=lotoarch
+Icon=lotoarch
+Terminal=false
+Categories=Electronics;Science;Development;
+StartupWMClass=lotoarch

@@ -1,0 +1,9 @@
+/target
+/referencias/
+*.png.tmp
+# graphify graph (regenerate with /graphify)
+/graphify-out/
+# local working notes
+/docs/ESTADO.md
+/docs/superpowers/
+/docs/interface-rigol-dho800.md

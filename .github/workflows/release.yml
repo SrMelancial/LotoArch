@@ -1,0 +1,119 @@
+# Tests and packages for Windows, Ubuntu and Arch Linux. A v* tag publishes the version to Releases.
+name: release
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+env:
+  TAG: ${{ startsWith(github.ref, 'refs/tags/v') && github.ref_name || '' }}
+  GH_TOKEN: ${{ github.token }}
+jobs:
+  draft:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - if: env.TAG != ''
+        run: gh release create "$TAG" --repo "$GITHUB_REPOSITORY" --draft --title "LotoArch $TAG" --generate-notes
+  ubuntu:
+    needs: draft
+    permissions:
+      contents: write
+    # oldest available: the .deb runs on 22.04 and newer
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+      - run: rustup update stable --no-self-update && rustup default stable
+      - run: cargo test --locked --release
+      - run: cargo build --locked --release
+      - run: packaging/deb.sh dist
+      - name: Install the .deb and try it with the simulated device
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ./dist/*.deb xvfb libgl1-mesa-dri
+          export LOTOARCH_SOQUETE_DIR="$RUNNER_TEMP/s" LOTOARCH_CONFIG="$RUNNER_TEMP/c"
+          lotoarch --versao
+          lotoarch --simular auto
+          code=0
+          xvfb-run -a -s "-screen 0 2560x1440x24" timeout 15 lotoarch --simular janela || code=$?
+          lotoarch --simular encerrar
+          echo "window exit: $code (124 = stayed open until the timeout)"
+          test "$code" = 124
+      - if: env.TAG != ''
+        run: gh release upload "$TAG" dist/*.deb --repo "$GITHUB_REPOSITORY"
+  arch:
+    needs: draft
+    permissions:
+      contents: write
+    runs-on: ubuntu-latest
+    container: archlinux:latest
+    steps:
+      - name: Build tools and dependencies
+        run: |
+          pacman -Syu --noconfirm --needed base-devel git github-cli rust libxkbcommon libxkbcommon-x11 wayland libx11 libxcursor libxi libglvnd vulkan-icd-loader
+      - uses: actions/checkout@v4
+      - name: Build the package with the same PKGBUILD as the AUR
+        run: |
+          ver=$(sed -n 's/^pkgver=//p' packaging/aur/PKGBUILD)
+          test "$ver" = "$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -1)"
+          useradd -m build
+          install -d -o build /tmp/pkg
+          cp packaging/aur/PKGBUILD /tmp/pkg/
+          # this checkout stands in for the tarball of the tag
+          git -c safe.directory="$PWD" archive --prefix="LotoArch-$ver/" -o "/tmp/pkg/lotoarch-$ver.tar.gz" HEAD
+          chown -R build /tmp/pkg
+          su build -c 'cd /tmp/pkg && makepkg --noconfirm'
+          pacman -U --noconfirm /tmp/pkg/*.pkg.tar.zst
+          lotoarch --version
+          mkdir -p dist && cp /tmp/pkg/*.pkg.tar.zst dist/
+      - if: env.TAG != ''
+        run: gh release upload "$TAG" dist/*.pkg.tar.zst --repo "$GITHUB_REPOSITORY"
+  windows:
+    needs: draft
+    permissions:
+      contents: write
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: rustup update stable --no-self-update; rustup default stable
+      - run: cargo test --locked --release
+      - run: cargo build --locked --release
+      - name: Try the .exe with the simulated device
+        run: |
+          $env:LOTOARCH_SOQUETE_DIR = "$env:RUNNER_TEMP\s"
+          $env:LOTOARCH_CONFIG = "$env:RUNNER_TEMP\c"
+          .\target\release\lotoarch.exe --versao
+          .\target\release\lotoarch.exe --simular auto
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+          $p = Start-Process .\target\release\lotoarch.exe -ArgumentList '--simular','janela' -PassThru
+          Start-Sleep 15
+          $running = -not $p.HasExited
+          if ($running) { Stop-Process -Id $p.Id }
+          .\target\release\lotoarch.exe --simular encerrar
+          if (-not $running) { Write-Error "the window closed by itself: $($p.ExitCode)"; exit 1 }
+      - name: Package
+        run: |
+          $ver = (Select-String -Path Cargo.toml -Pattern '^version = "(.*)"').Matches[0].Groups[1].Value
+          $dir = "dist\lotoarch-$ver-windows-x64"
+          New-Item -ItemType Directory -Force $dir | Out-Null
+          Copy-Item target\release\lotoarch.exe, packaging\README-WINDOWS.txt, README.md, LICENSE $dir
+          Compress-Archive -Path $dir -DestinationPath "$dir.zip"
+      - if: env.TAG != ''
+        run: gh release upload "$env:TAG" (Get-ChildItem dist\*.zip).FullName --repo "$env:GITHUB_REPOSITORY"
+  publish:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [ubuntu, arch, windows]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Add the checksums and publish the draft
+        run: |
+          gh release download "$TAG" --repo "$GITHUB_REPOSITORY" --dir dist
+          (cd dist && sha256sum * > ../SHA256SUMS)
+          gh release upload "$TAG" SHA256SUMS --repo "$GITHUB_REPOSITORY"
+          gh release edit "$TAG" --repo "$GITHUB_REPOSITORY" --draft=false --latest

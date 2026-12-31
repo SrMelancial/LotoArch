@@ -1,0 +1,38 @@
+# Maintainer: SrMelancial <88634431+SrMelancial@users.noreply.github.com>
+pkgname=lotoarch
+pkgver=0.1.0
+pkgrel=1
+pkgdesc='LOTO OSC482F USB oscilloscope: GUI, command line and MCP server'
+arch=('x86_64')
+url='https://github.com/SrMelancial/LotoArch'
+license=('MIT')
+depends=('gcc-libs' 'glibc' 'libxkbcommon' 'libxkbcommon-x11' 'wayland' 'libx11' 'libxcursor' 'libxi' 'libglvnd' 'vulkan-icd-loader')
+makedepends=('cargo')
+options=('!lto' '!debug')
+source=("$pkgname-$pkgver.tar.gz::$url/archive/refs/tags/v$pkgver.tar.gz")
+sha256sums=('SKIP')
+
+prepare() {
+  cd "LotoArch-$pkgver"
+  cargo fetch --locked --target "$(rustc -vV | sed -n 's/host: //p')"
+}
+
+build() {
+  cd "LotoArch-$pkgver"
+  cargo build --frozen --release
+}
+
+check() {
+  cd "LotoArch-$pkgver"
+  cargo test --frozen --release
+}
+
+package() {
+  cd "LotoArch-$pkgver"
+  install -Dm755 target/release/lotoarch "$pkgdir/usr/bin/lotoarch"
+  install -Dm644 packaging/lotoarch.desktop "$pkgdir/usr/share/applications/lotoarch.desktop"
+  install -Dm644 packaging/lotoarch.svg "$pkgdir/usr/share/icons/hicolor/scalable/apps/lotoarch.svg"
+  install -Dm644 packaging/60-lotoarch.rules "$pkgdir/usr/lib/udev/rules.d/60-lotoarch.rules"
+  install -Dm644 LICENSE "$pkgdir/usr/share/licenses/$pkgname/LICENSE"
+  install -Dm644 README.md "$pkgdir/usr/share/doc/$pkgname/README.md"
+}

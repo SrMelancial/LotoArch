@@ -1,0 +1,4 @@
+/target/
+/referencias/
+/graphify-out/
+Cargo.lock

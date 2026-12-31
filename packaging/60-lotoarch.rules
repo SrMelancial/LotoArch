@@ -1,0 +1,2 @@
+# LOTO OSC482: access for whoever is using the computer, without root.
+SUBSYSTEM=="usb", ATTR{idVendor}=="8102", ATTR{idProduct}=="8102", TAG+="uaccess"
