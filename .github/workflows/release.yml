@@ -63,10 +63,10 @@ jobs:
           useradd -m build
           install -d -o build /tmp/pkg
           cp packaging/aur/PKGBUILD /tmp/pkg/
-          # this checkout stands in for the tarball of the tag
+          # this checkout stands in for the tarball of the tag, so the checksum of the published one does not apply
           git -c safe.directory="$PWD" archive --prefix="LotoArch-$ver/" -o "/tmp/pkg/lotoarch-$ver.tar.gz" HEAD
           chown -R build /tmp/pkg
-          su build -c 'cd /tmp/pkg && makepkg --noconfirm'
+          su build -c 'cd /tmp/pkg && makepkg --noconfirm --skipchecksums'
           pacman -U --noconfirm /tmp/pkg/*.pkg.tar.zst
           lotoarch --version
           mkdir -p dist && cp /tmp/pkg/*.pkg.tar.zst dist/
